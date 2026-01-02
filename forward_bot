@@ -1,0 +1,38 @@
+from telethon import TelegramClient, events
+import re
+
+# === Telegram API ===
+api_id = 35920123
+api_hash = "e7932dd886411ca105c2e533eb240fc1"
+
+# === Source chats (နားထောင်မယ့်နေရာများ) ===
+SOURCE_CHATS = [
+    "https://t.me/+iC83F_ayxV0xMDg5",   # ဥပမာ
+    # -1001234567890,
+]
+
+# === Target chat (ပို့ချင်တဲ့ channel/group) ===
+TARGET_CHAT = "@nobuikyy"  # public @username သို့မဟုတ် -100id
+
+client = TelegramClient("session_name", api_id, api_hash)
+
+# /decrypt <base64> ကို ရှာတဲ့ regex
+PATTERN = re.compile(r'(/decrypt\s+[A-Za-z0-9+/=]+)')
+
+@client.on(events.NewMessage(chats=SOURCE_CHATS))
+async def handler(event):
+    text = event.raw_text or ""
+    m = PATTERN.search(text)
+    if not m:
+        return  # /decrypt မပါရင် မလုပ်
+
+    decrypt_line = m.group(1)  # /decrypt NDA2...== တစ်ကြောင်းပဲ
+    await client.send_message(TARGET_CHAT, decrypt_line)
+
+def main():
+    print("Extractor started...")
+    client.start()
+    client.run_until_disconnected()
+
+if __name__ == "__main__":
+    main()
